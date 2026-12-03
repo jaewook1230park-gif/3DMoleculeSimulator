@@ -66,21 +66,32 @@ def pubchem_json(url):
 
 
 def get_cid(query):
+    # 한글 물질 이름을 PubChem에서 인식하는 영어 이름으로 변환
+    aliases = {
+        "물": "water",
+        "에탄올": "ethanol",
+        "포도당": "glucose",
+        "아세트산": "acetic acid",
+        "벤젠": "benzene",
+        "아세톤": "acetone",
+        "카페인": "caffeine",
+        "아스피린": "aspirin",
+    }
+
+    search_name = aliases.get(query.strip().lower(), query.strip())
+
     url = (
         f"{PUBCHEM}/compound/name/"
-        f"{quote(query, safe='')}/cids/JSON"
+        f"{quote(search_name, safe='')}/cids/JSON"
     )
 
-    try:
-        data = pubchem_json(url)
-        return int(data["IdentifierList"]["CID"][0])
-    except Exception:
-        url = (
-            f"{PUBCHEM}/compound/smiles/"
-            f"{quote(query, safe='')}/cids/JSON"
-        )
-        data = pubchem_json(url)
-        return int(data["IdentifierList"]["CID"][0])
+    data = pubchem_json(url)
+    cids = data.get("IdentifierList", {}).get("CID", [])
+
+    if not cids:
+        raise ValueError(f"'{query}'의 분자 정보를 찾지 못했습니다.")
+
+    return int(cids[0])
 
 
 def get_properties(cid):
